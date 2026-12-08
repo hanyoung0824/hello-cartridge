@@ -18,7 +18,7 @@ class HelloClient : public realtimenet::Client
 {
 public:
     // configPath가 비어 있으면 실행 파일 옆의 client-config.jsonc
-    // loginHost, loginPort는 로그인 서버(metaverse_login) 주소
+    // loginHost, loginPort는 로그인 서버(metaverse-engine/login) 주소
     HelloClient(std::string configPath, std::filesystem::path tokenPath, std::string loginHost,
                 unsigned short loginPort);
 

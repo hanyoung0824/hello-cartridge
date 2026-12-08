@@ -6,6 +6,6 @@
 	"network": { "transport": "websocket" },
 	// 계정 DB(모든 게임이 같이 씀). 개발용은 엔진 폴더에서 docker compose up -d
 	// 운영 서버는 비밀번호를 파일에 두지 말고 환경 변수 ACCOUNT_DATABASE_URL로 넘김
-	// 로그인은 로그인 서버(metaverse_login)가 하고, 이 서버는 입장권만 확인함
+	// 로그인은 로그인 서버(metaverse-engine/login)가 하고, 이 서버는 입장권만 확인함
 	"database": { "account": "postgresql://metaverse_dev:metaverse_dev@127.0.0.1:5432/metaverse_account_dev" }
 }

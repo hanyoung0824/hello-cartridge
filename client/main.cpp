@@ -1,6 +1,6 @@
 // 사용법: hello_client [--config <client-config.jsonc>] [--profile <이름>] [--login <주소:포트>]
 //   --config   기본값: 실행 파일 옆의 client-config.jsonc
-//   --login    로그인 서버(metaverse_login). 기본값 127.0.0.1:8080
+//   --login    로그인 서버(metaverse-engine/login). 기본값 127.0.0.1:8080
 //   --profile  로그인 토큰을 현재 폴더의 hello-<이름>.token에 둠. 기본값 default
 //              같은 계정은 한 번에 한 곳에서만 접속하므로 터미널마다 다른 이름을 씀
 
