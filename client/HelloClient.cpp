@@ -1,13 +1,16 @@
 #include "HelloClient.hpp"
 
+#include "LoginApi.hpp"
+
 #include <fstream>
 #include <iostream>
 #include <iterator>
 #include <utility>
 
-HelloClient::HelloClient(std::string configPath, std::filesystem::path tokenPath)
+HelloClient::HelloClient(std::string configPath, std::filesystem::path tokenPath, std::string loginHost,
+                         unsigned short loginPort)
     : Client(std::move(configPath), metaverse::makeProtocolVersion(hello::protocolVersion)),
-      m_tokenPath(std::move(tokenPath))
+      m_tokenPath(std::move(tokenPath)), m_loginHost(std::move(loginHost)), m_loginPort(loginPort)
 {
     registerHandler<metaverse::s2c::LoginResult>(
         [this](const metaverse::s2c::LoginResult &packet) { handleLoginResult(packet); });
@@ -54,18 +57,19 @@ void HelloClient::onConnected()
 
 void HelloClient::login()
 {
-    std::string token;
-    std::ifstream(m_tokenPath) >> token;
+    // 로그인 서버에서 입장권을 받아 게임 서버에 냄. 저장한 로그인 토큰이 없으면 새 게스트
+    std::string error;
+    const std::optional<std::string> ticket = fetchTicket(m_loginHost, m_loginPort, m_tokenPath, error);
 
-    // 저장한 로그인 토큰이 있으면 그 계정으로, 없으면 새 게스트
-    if (token.empty())
+    if (!ticket)
     {
-        send(metaverse::c2s::GuestLogin());
+        std::cout << "Login server " << m_loginHost << ':' << m_loginPort << " failed: " << error
+                  << ". Press Enter to exit\n"
+                  << std::flush;
+        return;
     }
-    else
-    {
-        send(metaverse::c2s::TokenLogin(token));
-    }
+
+    send(metaverse::c2s::TicketLogin(*ticket));
 }
 
 void HelloClient::readInput()
@@ -174,11 +178,9 @@ void HelloClient::handleLoginResult(const metaverse::s2c::LoginResult &packet)
     {
         case metaverse::LoginResult::Ok:
             break;
-        case metaverse::LoginResult::InvalidToken:
-            // 서버의 DB가 바뀌었거나 토큰 파일이 깨짐. 새 게스트로 다시 로그인
-            std::cout << "Saved login token was not accepted, logging in as a new guest\n" << std::flush;
-            std::filesystem::remove(m_tokenPath);
-            send(metaverse::c2s::GuestLogin());
+        case metaverse::LoginResult::InvalidTicket:
+            // 입장권 기한이 지났거나 게임 서버가 다른 계정 DB를 씀
+            std::cout << "The game server did not accept the ticket. Press Enter to exit\n" << std::flush;
             return;
         case metaverse::LoginResult::AccountInUse:
             std::cout << "This guest is already connected. Use another --profile. Press Enter to exit\n" << std::flush;
@@ -192,14 +194,9 @@ void HelloClient::handleLoginResult(const metaverse::s2c::LoginResult &packet)
 
     m_loggedIn = true;
 
-    if (!packet.loginToken.empty())
-    {
-        std::ofstream(m_tokenPath) << packet.loginToken << '\n';
-    }
-
     if (packet.nickname.empty())
     {
-        std::cout << "Logged in as new guest " << packet.userId << ". Enter your nickname:\n" << std::flush;
+        std::cout << "Logged in as user " << packet.userId << ". Enter your nickname:\n" << std::flush;
         return;
     }
 

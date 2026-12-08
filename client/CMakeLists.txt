@@ -3,6 +3,8 @@ add_executable(hello_client
 	main.cpp
 	HelloClient.hpp
 	HelloClient.cpp
+	LoginApi.hpp
+	LoginApi.cpp
 )
 target_include_directories(hello_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 set_target_properties(hello_client PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${METAVERSE_OUTPUT_DIR})

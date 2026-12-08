@@ -11,14 +11,16 @@
 #include <thread>
 #include <vector>
 
-// hello 서버에 붙는 콘솔 클라이언트. 게스트로 로그인하고, 닉네임이 없으면 첫 줄로 정함. 그다음 줄부터는 말
-// 게스트 토큰은 tokenPath 파일에 두고 다음 실행 때 같은 계정으로 들어옴
+// hello 서버에 붙는 콘솔 클라이언트. 로그인 서버에서 게스트로 입장권을 받아 로그인하고, 닉네임이 없으면 첫 줄로 정함
+// 그다음 줄부터는 말. 로그인 토큰(브라우저라면 쿠키)은 tokenPath 파일에 두고 다음 실행 때 같은 계정으로 들어옴
 // 훅과 패킷 핸들러는 메인 스레드에서 실행. 콘솔 입력은 입력 스레드가 받아 두고 onUpdate()에서 처리
 class HelloClient : public realtimenet::Client
 {
 public:
     // configPath가 비어 있으면 실행 파일 옆의 client-config.jsonc
-    HelloClient(std::string configPath, std::filesystem::path tokenPath);
+    // loginHost, loginPort는 로그인 서버(metaverse_login) 주소
+    HelloClient(std::string configPath, std::filesystem::path tokenPath, std::string loginHost,
+                unsigned short loginPort);
 
     ~HelloClient() override;
 
@@ -51,6 +53,8 @@ private:
 
 private:
     const std::filesystem::path m_tokenPath;
+    const std::string m_loginHost;
+    const unsigned short m_loginPort;
     bool m_loggedIn = false;
     // 정해진 닉네임. 비어 있으면 아직 입장 전
     std::string m_nickname;
