@@ -30,7 +30,7 @@ cd build/linux-debug
 ./hello_client --profile a                                # 터미널마다 다른 --profile로 띄워 말하기
 ```
 
-`hello_client`는 게스트로 로그인하고, 받은 게스트 토큰을 현재 폴더의 `hello-<profile>.token`에 둡니다.
+`hello_client`는 게스트로 로그인하고, 받은 로그인 토큰을 현재 폴더의 `hello-<profile>.token`에 둡니다.
 다음 실행 때 같은 계정으로 들어오고, 처음이면 닉네임을 물어봅니다.
 
 카트리지를 만드는 규칙과 설정 파일 항목은 metaverse-engine README의 "카트리지 만들기", "설정 파일"을 봅니다.

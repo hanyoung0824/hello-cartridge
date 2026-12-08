@@ -56,7 +56,16 @@ void HelloClient::login()
 {
     std::string token;
     std::ifstream(m_tokenPath) >> token;
-    send(metaverse::c2s::GuestLogin(token));
+
+    // 저장한 로그인 토큰이 있으면 그 계정으로, 없으면 새 게스트
+    if (token.empty())
+    {
+        send(metaverse::c2s::GuestLogin());
+    }
+    else
+    {
+        send(metaverse::c2s::TokenLogin(token));
+    }
 }
 
 void HelloClient::readInput()
@@ -167,9 +176,9 @@ void HelloClient::handleLoginResult(const metaverse::s2c::LoginResult &packet)
             break;
         case metaverse::LoginResult::InvalidToken:
             // 서버의 DB가 바뀌었거나 토큰 파일이 깨짐. 새 게스트로 다시 로그인
-            std::cout << "Saved guest token was not accepted, logging in as a new guest\n" << std::flush;
+            std::cout << "Saved login token was not accepted, logging in as a new guest\n" << std::flush;
             std::filesystem::remove(m_tokenPath);
-            send(metaverse::c2s::GuestLogin(""));
+            send(metaverse::c2s::GuestLogin());
             return;
         case metaverse::LoginResult::AccountInUse:
             std::cout << "This guest is already connected. Use another --profile. Press Enter to exit\n" << std::flush;
@@ -183,9 +192,9 @@ void HelloClient::handleLoginResult(const metaverse::s2c::LoginResult &packet)
 
     m_loggedIn = true;
 
-    if (!packet.guestToken.empty())
+    if (!packet.loginToken.empty())
     {
-        std::ofstream(m_tokenPath) << packet.guestToken << '\n';
+        std::ofstream(m_tokenPath) << packet.loginToken << '\n';
     }
 
     if (packet.nickname.empty())
