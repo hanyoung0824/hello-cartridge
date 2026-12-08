@@ -3,7 +3,9 @@
 {
 	"cartridge": "hello",
 	// 브라우저 클라이언트가 붙으므로 websocket
-	"network": { "transport": "websocket" }
-	// DB를 쓰려면 (개발용 DB: 엔진 폴더에서 docker compose up -d)
-	// "database": { "url": "postgresql://metaverse:metaverse@127.0.0.1:5432/metaverse" }
+	"network": { "transport": "websocket" },
+	// 계정이 DB에 있으므로 로그인하려면 필요함 (개발용 DB: 엔진 폴더에서 docker compose up -d)
+	"database": { "url": "postgresql://metaverse:metaverse@127.0.0.1:5432/metaverse" }
+	// 구글 로그인을 쓰려면 구글 클라우드 콘솔의 OAuth 웹 클라이언트 ID
+	// "auth": { "google": { "clientId": "....apps.googleusercontent.com" } }
 }

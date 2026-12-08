@@ -1,14 +1,18 @@
 #include "HelloClient.hpp"
 
+#include <fstream>
 #include <iostream>
 #include <iterator>
 #include <utility>
 
-HelloClient::HelloClient(std::string configPath)
-    : Client(std::move(configPath), metaverse::makeProtocolVersion(hello::protocolVersion))
+HelloClient::HelloClient(std::string configPath, std::filesystem::path tokenPath)
+    : Client(std::move(configPath), metaverse::makeProtocolVersion(hello::protocolVersion)),
+      m_tokenPath(std::move(tokenPath))
 {
     registerHandler<metaverse::s2c::LoginResult>(
         [this](const metaverse::s2c::LoginResult &packet) { handleLoginResult(packet); });
+    registerHandler<metaverse::s2c::SetNicknameResult>(
+        [this](const metaverse::s2c::SetNicknameResult &packet) { handleSetNicknameResult(packet); });
     registerHandler<hello::s2c::Said>([this](const hello::s2c::Said &packet) { handleSaid(packet); });
 }
 
@@ -43,8 +47,16 @@ void HelloClient::onConnected()
         return;
     }
 
-    std::cout << "Connected. Enter your nickname (empty line to quit):\n" << std::flush;
+    std::cout << "Connected (empty line to quit)\n" << std::flush;
     m_inputThread = std::thread([this] { readInput(); });
+    login();
+}
+
+void HelloClient::login()
+{
+    std::string token;
+    std::ifstream(m_tokenPath) >> token;
+    send(metaverse::c2s::GuestLogin(token));
 }
 
 void HelloClient::readInput()
@@ -86,6 +98,12 @@ void HelloClient::handleInputLine(const std::string &line)
         return;
     }
 
+    if (!m_loggedIn)
+    {
+        std::cerr << "Not logged in yet\n";
+        return;
+    }
+
     // 서버가 같은 규칙으로 검사하므로 보내기 전에 걸러 냄
     if (m_nickname.empty())
     {
@@ -96,7 +114,7 @@ void HelloClient::handleInputLine(const std::string &line)
             return;
         }
 
-        send(metaverse::c2s::Login(line));
+        send(metaverse::c2s::SetNickname(line));
         return;
     }
 
@@ -135,8 +153,10 @@ void HelloClient::onSessionResumed()
 
 void HelloClient::onSessionLost()
 {
+    m_loggedIn = false;
     m_nickname.clear();
-    std::cout << "Reconnected, but the session has ended. Enter your nickname:\n" << std::flush;
+    std::cout << "Reconnected, but the session has ended. Logging in again\n" << std::flush;
+    login();
 }
 
 void HelloClient::handleLoginResult(const metaverse::s2c::LoginResult &packet)
@@ -144,18 +164,57 @@ void HelloClient::handleLoginResult(const metaverse::s2c::LoginResult &packet)
     switch (packet.result)
     {
         case metaverse::LoginResult::Ok:
-            m_nickname = packet.nickname;
-            std::cout << "Logged in as " << m_nickname << " (empty line to quit)\n" << std::flush;
+            break;
+        case metaverse::LoginResult::InvalidToken:
+            // 서버의 DB가 바뀌었거나 토큰 파일이 깨짐. 새 게스트로 다시 로그인
+            std::cout << "Saved guest token was not accepted, logging in as a new guest\n" << std::flush;
+            std::filesystem::remove(m_tokenPath);
+            send(metaverse::c2s::GuestLogin(""));
             return;
-        case metaverse::LoginResult::InvalidNickname:
+        case metaverse::LoginResult::AccountInUse:
+            std::cout << "This guest is already connected. Use another --profile. Press Enter to exit\n" << std::flush;
+            return;
+        case metaverse::LoginResult::AlreadyLoggedIn:
+        case metaverse::LoginResult::Unavailable:
+            std::cout << "Login failed (" << static_cast<int>(packet.result) << "). Press Enter to exit\n"
+                      << std::flush;
+            return;
+    }
+
+    m_loggedIn = true;
+
+    if (!packet.guestToken.empty())
+    {
+        std::ofstream(m_tokenPath) << packet.guestToken << '\n';
+    }
+
+    if (packet.nickname.empty())
+    {
+        std::cout << "Logged in as new guest " << packet.userId << ". Enter your nickname:\n" << std::flush;
+        return;
+    }
+
+    m_nickname = packet.nickname;
+    std::cout << "Logged in as " << m_nickname << '\n' << std::flush;
+}
+
+void HelloClient::handleSetNicknameResult(const metaverse::s2c::SetNicknameResult &packet)
+{
+    switch (packet.result)
+    {
+        case metaverse::SetNicknameResult::Ok:
+            m_nickname = packet.nickname;
+            std::cout << "Entered as " << m_nickname << '\n' << std::flush;
+            return;
+        case metaverse::SetNicknameResult::InvalidNickname:
             std::cout << "Invalid nickname.";
             break;
-        case metaverse::LoginResult::NicknameTaken:
+        case metaverse::SetNicknameResult::NicknameTaken:
             std::cout << "Nickname is already in use.";
             break;
-        case metaverse::LoginResult::AlreadyLoggedIn:
-            std::cout << "Already logged in.\n" << std::flush;
-            return;
+        default:
+            std::cout << "Could not set the nickname (" << static_cast<int>(packet.result) << ").";
+            break;
     }
 
     std::cout << " Enter another nickname:\n" << std::flush;

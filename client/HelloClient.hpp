@@ -5,18 +5,20 @@
 #include "realtimenet/client/Client.hpp"
 
 #include <deque>
+#include <filesystem>
 #include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
 
-// hello 서버에 붙는 콘솔 클라이언트. 첫 줄은 닉네임, 그다음 줄부터는 말
+// hello 서버에 붙는 콘솔 클라이언트. 게스트로 로그인하고, 닉네임이 없으면 첫 줄로 정함. 그다음 줄부터는 말
+// 게스트 토큰은 tokenPath 파일에 두고 다음 실행 때 같은 계정으로 들어옴
 // 훅과 패킷 핸들러는 메인 스레드에서 실행. 콘솔 입력은 입력 스레드가 받아 두고 onUpdate()에서 처리
 class HelloClient : public realtimenet::Client
 {
 public:
     // configPath가 비어 있으면 실행 파일 옆의 client-config.jsonc
-    explicit HelloClient(std::string configPath);
+    HelloClient(std::string configPath, std::filesystem::path tokenPath);
 
     ~HelloClient() override;
 
@@ -39,12 +41,18 @@ private:
 
     void handleInputLine(const std::string &line);
 
+    void login();
+
     void handleLoginResult(const metaverse::s2c::LoginResult &packet);
+
+    void handleSetNicknameResult(const metaverse::s2c::SetNicknameResult &packet);
 
     void handleSaid(const hello::s2c::Said &packet);
 
 private:
-    // 로그인에 성공한 닉네임. 비어 있으면 아직 로그인 전
+    const std::filesystem::path m_tokenPath;
+    bool m_loggedIn = false;
+    // 정해진 닉네임. 비어 있으면 아직 입장 전
     std::string m_nickname;
     bool m_quitting = false;
 
