@@ -20,19 +20,18 @@ client/               콘솔 클라이언트
 git clone --recursive https://github.com/hanyoung0824/metaverse-engine.git
 git clone https://github.com/hanyoung0824/hello-cartridge.git
 cd metaverse-engine
-export VCPKG_ROOT=<vcpkg 설치 경로>
-cmake --preset linux-debug -DMETAVERSE_CARTRIDGE=../hello-cartridge
-cmake --build --preset linux-debug
+cp deploy/dev/.env.example deploy/dev/.env
+```
 
-docker compose up -d                                      # 개발용 DB. 계정이 DB에 있음
-cd build/linux-debug
-(cd ~/projects/metaverse-engine/login && npm start &)    # 로그인 서버, 127.0.0.1:8080
-./metaverse_server                                        # 엔진 기본 설정이 hello를 띄움. 포트 12345, WebSocket
-./hello_client --profile a                                # 터미널마다 다른 --profile로 띄워 말하기
+`deploy/dev/.env`에 `CARTRIDGE_DIR=../../../hello-cartridge`, `CARTRIDGE=hello`, `DB_PASSWORD`를 적고(`CARTRIDGE_CLIENT_DIR`는 비워 둠) 띄웁니다.
+
+```
+deploy/dev/start.sh                                       # 계정 DB, 빌드, 게임 서버(12345, WebSocket), 로그인 서버(8080), 웹 페이지
+build/linux-debug/hello_client --profile a                # 다른 터미널에서. 터미널마다 다른 --profile로 띄워 말하기
 ```
 
 `hello_client`는 로그인 서버(metaverse-engine의 `login/`)에서 게스트로 로그인해 입장권을 받아 게임 서버에 들어갑니다. 브라우저라면 쿠키에 둘 로그인 토큰을 현재 폴더의 `hello-<profile>.token`에 둡니다.
 다음 실행 때 같은 계정으로 들어오고, 처음이면 닉네임을 물어봅니다. 로그인 서버 주소는 `--login 127.0.0.1:8080`으로 바꿉니다.
 
-서버 설정(네트워크, 계정 DB, 어떤 카트리지를 띄울지)은 엔진의 `server/server-config.jsonc`에 있고, 이 저장소에는 카트리지 설정(`server/cartridge-config.jsonc`)만 둡니다.
+서버 설정(네트워크, 계정 DB, 어떤 카트리지를 띄울지)과 실행 환경은 엔진의 `deploy/dev`에 있고, 이 저장소에는 카트리지 설정(`server/cartridge-config.jsonc`)만 둡니다.
 카트리지를 만드는 규칙과 설정 파일 항목은 metaverse-engine README의 "카트리지 만들기", "설정 파일"을 봅니다.
