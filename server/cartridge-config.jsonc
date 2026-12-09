@@ -1,0 +1,5 @@
+// hello 카트리지 설정. 빌드하면 cartridges/hello/cartridge-config.jsonc로 복사되고, 서버가 카트리지에 넘김
+// 서버 자체 설정(네트워크, 계정 DB, 어떤 카트리지를 띄울지)은 엔진(metaverse-engine)의 server-config.jsonc가 맡음
+// hello는 따로 둘 설정이 없음
+{
+}
